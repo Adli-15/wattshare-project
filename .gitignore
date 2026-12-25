@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+db.properties
 
 __pycache__/
 *.pyc
@@ -15,6 +16,12 @@ dist/
 .vscode/
 .idea/
 
+target/
+*.class
+.settings/
+bin/
+
 *.log
 .DS_Store
 Thumbs.db
+/bin/
