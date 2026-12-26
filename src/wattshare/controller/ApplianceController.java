@@ -6,7 +6,7 @@ import javafx.scene.control.*;
 import wattshare.dao.*;
 import wattshare.model.*;
 
-public class ApplianceController {
+public class ApplianceController extends BaseController {
     @FXML private TextField searchField, nameField, categoryField, rateField, unitField;
     @FXML private ComboBox<String> methodBox, calcBox;
     @FXML private ComboBox<Resident> ownerBox;
@@ -25,7 +25,7 @@ public class ApplianceController {
         ownerBox.setOnShowing(e -> run(this::loadOwners));
         searchField.textProperty().addListener((o, old, v) -> run(this::refresh));
         table.getSelectionModel().selectedItemProperty().addListener((o, old, a) -> {
-            if (a != null) run(() -> show(a));
+            if (a != null) show(a);
         });
         run(this::loadOwners);
         run(this::refresh);
@@ -54,6 +54,14 @@ public class ApplianceController {
     private void deactivate() {
         run(() -> {
             dao.deactivate(selected().getId());
+            refresh();
+        });
+    }
+
+    @FXML
+    private void activate() {
+        run(() -> {
+            dao.activate(selected().getId());
             refresh();
         });
     }
@@ -105,16 +113,6 @@ public class ApplianceController {
     }
 
     private void refresh() throws Exception {
-        table.getItems().setAll(dao.search(searchField.getText()));
-    }
-
-    private interface Action { void execute() throws Exception; }
-
-    private void run(Action action) {
-        try {
-            action.execute();
-        } catch (Exception e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
-        }
+        table.getItems().setAll(dao.searchAll(searchField.getText()));
     }
 }

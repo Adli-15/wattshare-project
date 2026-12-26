@@ -7,18 +7,25 @@ import wattshare.util.DbConnection;
 
 public class ResidentDao {
 
-    /** Active residents whose name contains the keyword. Use "" for all. */
     public List<Resident> search(String keyword) throws SQLException {
-        String sql = "SELECT * FROM resident WHERE is_active = 1 "
-                + "AND LOWER(full_name) LIKE '%' || LOWER(?) || '%' ORDER BY full_name";
+        return find(keyword, "is_active = 1 AND ");
+    }
+
+    public List<Resident> searchAll(String keyword) throws SQLException {
+        return find(keyword, "");
+    }
+
+    private List<Resident> find(String keyword, String filter) throws SQLException {
+        String sql = "SELECT * FROM resident WHERE " + filter
+                + "LOWER(full_name) LIKE '%' || LOWER(?) || '%' ORDER BY is_active DESC, full_name";
         try (Connection c = DbConnection.open(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, keyword);
             try (ResultSet rs = ps.executeQuery()) {
                 List<Resident> list = new ArrayList<>();
                 while (rs.next()) {
-                    Resident r = new Resident(rs.getString("full_name"),
-                            rs.getString("room_number"), rs.getInt("is_admin") == 1);
+                    Resident r = new Resident(rs.getString("full_name"), rs.getString("room_number"));
                     r.setId(rs.getInt("resident_id"));
+                    r.setActive(rs.getInt("is_active") == 1);
                     r.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
                     list.add(r);
                 }
@@ -28,35 +35,26 @@ public class ResidentDao {
     }
 
     public void insert(Resident r) throws SQLException {
-        String sql = "INSERT INTO resident (full_name, room_number, is_admin) VALUES (?, ?, ?)";
-        try (Connection c = DbConnection.open();
-                PreparedStatement ps = c.prepareStatement(sql, new String[] {"resident_id"})) {
-            ps.setString(1, r.getFullName());
-            ps.setString(2, r.getRoomNumber());
-            ps.setInt(3, r.isAdmin() ? 1 : 0);
-            ps.executeUpdate();
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) r.setId(keys.getInt(1));
-            }
-        }
+        execute("INSERT INTO resident (full_name, room_number) VALUES (?, ?)",
+                r.getFullName(), r.getRoomNumber());
     }
 
     public void update(Resident r) throws SQLException {
-        String sql = "UPDATE resident SET full_name = ?, room_number = ?, is_admin = ? "
-                + "WHERE resident_id = ?";
-        try (Connection c = DbConnection.open(); PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, r.getFullName());
-            ps.setString(2, r.getRoomNumber());
-            ps.setInt(3, r.isAdmin() ? 1 : 0);
-            ps.setInt(4, r.getId());
-            ps.executeUpdate();
-        }
+        execute("UPDATE resident SET full_name = ?, room_number = ? WHERE resident_id = ?",
+                r.getFullName(), r.getRoomNumber(), r.getId());
     }
 
     public void deactivate(int id) throws SQLException {
-        String sql = "UPDATE resident SET is_active = 0 WHERE resident_id = ?";
+        execute("UPDATE resident SET is_active = 0 WHERE resident_id = ?", id);
+    }
+
+    public void activate(int id) throws SQLException {
+        execute("UPDATE resident SET is_active = 1 WHERE resident_id = ?", id);
+    }
+
+    private void execute(String sql, Object... values) throws SQLException {
         try (Connection c = DbConnection.open(); PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setInt(1, id);
+            for (int i = 0; i < values.length; i++) ps.setObject(i + 1, values[i]);
             ps.executeUpdate();
         }
     }

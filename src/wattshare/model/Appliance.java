@@ -35,6 +35,12 @@ public class Appliance extends BaseEntity {
     public BigDecimal getKwhPerUnit() { return kwhPerUnit; }
     public String getUsageUnit() { return usageUnit; }
 
+    public String getUnit() {
+        if (allocationMethod.equals("INDIVIDUAL"))
+            return calcMethod.equals("PER_CYCLE") ? "cycles" : "hours";
+        return usageUnit;
+    }
+
     @Override
     public String toString() { return getId() + " " + name; }
 }

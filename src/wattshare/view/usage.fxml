@@ -13,10 +13,11 @@
   </HBox>
   <TableView fx:id="table">
     <columns>
-      <TableColumn fx:id="dateColumn" text="Date" prefWidth="110"/>
-      <TableColumn fx:id="residentColumn" text="Resident" prefWidth="180"/>
-      <TableColumn fx:id="applianceColumn" text="Appliance" prefWidth="180"/>
-      <TableColumn fx:id="quantityColumn" text="Quantity"/>
+      <TableColumn fx:id="dateColumn" text="Date" prefWidth="100"/>
+      <TableColumn fx:id="residentColumn" text="Resident" prefWidth="150"/>
+      <TableColumn fx:id="applianceColumn" text="Appliance" prefWidth="150"/>
+      <TableColumn fx:id="quantityColumn" text="Quantity" prefWidth="100"/>
+      <TableColumn fx:id="statusColumn" text="Status"/>
     </columns>
   </TableView>
   <HBox spacing="8">
@@ -24,10 +25,12 @@
     <ComboBox fx:id="applianceBox" promptText="Appliance"/>
     <DatePicker fx:id="datePicker"/>
     <TextField fx:id="quantityField" promptText="Quantity"/>
+    <Label fx:id="unitLabel"/>
   </HBox>
   <HBox spacing="8">
     <Button text="Add" onAction="#add"/>
     <Button text="Update" onAction="#update"/>
-    <Button text="Delete" onAction="#delete"/>
+    <Button text="Deactivate" onAction="#deactivate"/>
+    <Button text="Activate" onAction="#activate"/>
   </HBox>
 </VBox>

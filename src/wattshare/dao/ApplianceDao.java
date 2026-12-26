@@ -8,8 +8,16 @@ import wattshare.util.DbConnection;
 public class ApplianceDao {
 
     public List<Appliance> search(String keyword) throws SQLException {
-        String sql = "SELECT * FROM appliance WHERE is_active = 1 "
-                + "AND LOWER(name) LIKE '%' || LOWER(?) || '%' ORDER BY name";
+        return find(keyword, "is_active = 1 AND ");
+    }
+
+    public List<Appliance> searchAll(String keyword) throws SQLException {
+        return find(keyword, "");
+    }
+
+    private List<Appliance> find(String keyword, String filter) throws SQLException {
+        String sql = "SELECT * FROM appliance WHERE " + filter
+                + "LOWER(name) LIKE '%' || LOWER(?) || '%' ORDER BY is_active DESC, name";
         try (Connection c = DbConnection.open(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, keyword);
             try (ResultSet rs = ps.executeQuery()) {
@@ -22,6 +30,7 @@ public class ApplianceDao {
                             rs.getBigDecimal("daily_kwh_estimate"),
                             rs.getBigDecimal("kwh_per_unit"), rs.getString("usage_unit"));
                     a.setId(rs.getInt("appliance_id"));
+                    a.setActive(rs.getInt("is_active") == 1);
                     a.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
                     list.add(a);
                 }
@@ -31,44 +40,36 @@ public class ApplianceDao {
     }
 
     public void insert(Appliance a) throws SQLException {
-        String sql = "INSERT INTO appliance (name, category, owner_id, allocation_method, "
+        execute("INSERT INTO appliance (name, category, owner_id, allocation_method, "
                 + "calc_method, rated_wattage, daily_kwh_estimate, kwh_per_unit, usage_unit) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection c = DbConnection.open(); PreparedStatement ps = c.prepareStatement(sql)) {
-            bind(ps, a);
-            ps.executeUpdate();
-        }
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                a.getName(), a.getCategory(), a.getOwnerId(), a.getAllocationMethod(),
+                a.getCalcMethod(), a.getRatedWattage(), a.getDailyKwh(),
+                a.getKwhPerUnit(), a.getUsageUnit());
     }
 
     public void update(Appliance a) throws SQLException {
-        String sql = "UPDATE appliance SET name = ?, category = ?, owner_id = ?, "
+        execute("UPDATE appliance SET name = ?, category = ?, owner_id = ?, "
                 + "allocation_method = ?, calc_method = ?, rated_wattage = ?, "
                 + "daily_kwh_estimate = ?, kwh_per_unit = ?, usage_unit = ? "
-                + "WHERE appliance_id = ?";
-        try (Connection c = DbConnection.open(); PreparedStatement ps = c.prepareStatement(sql)) {
-            bind(ps, a);
-            ps.setInt(10, a.getId());
-            ps.executeUpdate();
-        }
+                + "WHERE appliance_id = ?",
+                a.getName(), a.getCategory(), a.getOwnerId(), a.getAllocationMethod(),
+                a.getCalcMethod(), a.getRatedWattage(), a.getDailyKwh(),
+                a.getKwhPerUnit(), a.getUsageUnit(), a.getId());
     }
 
     public void deactivate(int id) throws SQLException {
-        try (Connection c = DbConnection.open(); PreparedStatement ps = c.prepareStatement(
-                "UPDATE appliance SET is_active = 0 WHERE appliance_id = ?")) {
-            ps.setInt(1, id);
-            ps.executeUpdate();
-        }
+        execute("UPDATE appliance SET is_active = 0 WHERE appliance_id = ?", id);
     }
 
-    private void bind(PreparedStatement ps, Appliance a) throws SQLException {
-        ps.setString(1, a.getName());
-        ps.setString(2, a.getCategory());
-        ps.setObject(3, a.getOwnerId(), Types.NUMERIC);
-        ps.setString(4, a.getAllocationMethod());
-        ps.setString(5, a.getCalcMethod());
-        ps.setBigDecimal(6, a.getRatedWattage());
-        ps.setBigDecimal(7, a.getDailyKwh());
-        ps.setBigDecimal(8, a.getKwhPerUnit());
-        ps.setString(9, a.getUsageUnit());
+    public void activate(int id) throws SQLException {
+        execute("UPDATE appliance SET is_active = 1 WHERE appliance_id = ?", id);
+    }
+
+    private void execute(String sql, Object... values) throws SQLException {
+        try (Connection c = DbConnection.open(); PreparedStatement ps = c.prepareStatement(sql)) {
+            for (int i = 0; i < values.length; i++) ps.setObject(i + 1, values[i]);
+            ps.executeUpdate();
+        }
     }
 }

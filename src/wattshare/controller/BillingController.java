@@ -28,7 +28,7 @@ import wattshare.model.Resident;
 import wattshare.service.BillingService;
 import wattshare.service.PdfStatementGenerator;
 
-public class BillingController {
+public class BillingController extends BaseController{
     @FXML private DatePicker startPicker, endPicker;
     @FXML private VBox residentBox;
     @FXML private ComboBox<BillPeriod> periodBox;
@@ -155,16 +155,6 @@ public class BillingController {
             return value;
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Enter a number");
-        }
-    }
-
-    private interface Action { void execute() throws Exception; }
-
-    private void run(Action action) {
-        try {
-            action.execute();
-        } catch (Exception e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
         }
     }
     @FXML

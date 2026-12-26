@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import wattshare.dao.*;
+import wattshare.exception.BillingException;
 import wattshare.model.*;
 import wattshare.service.allocation.AllocationStrategyFactory;
 import wattshare.service.energy.*;
@@ -18,7 +19,7 @@ public class BillingService {
     public Outcome calculate(int periodId) throws SQLException {
         BillPeriod period = bills.find(periodId);
         if (period.actualKwh() == null || period.totalAmount() == null)
-            throw new IllegalStateException("Enter the TNB kWh and amount first");
+            throw new BillingException("Enter the TNB kWh and amount first");
 
         List<Integer> residents = bills.residents(periodId);
         List<Appliance> appliances = new ApplianceDao().search("");
@@ -29,7 +30,7 @@ public class BillingService {
         used.addAll(machine.keySet());
         appliances.forEach(a -> used.remove(a.getId()));
         if (!used.isEmpty())
-            throw new IllegalStateException("Inactive appliances have data: " + used);
+            throw new BillingException("Inactive appliances have data: " + used);
 
         Map<Integer, BigDecimal> raw = new TreeMap<>();
         residents.forEach(id -> raw.put(id, BigDecimal.ZERO));
@@ -37,7 +38,8 @@ public class BillingService {
 
         for (Appliance a : appliances) {
             boolean usageBased = a.getAllocationMethod().equals("USAGE_BASED");
-            Map<Integer, BigDecimal> logs = usageBased
+            boolean individual = a.getAllocationMethod().equals("INDIVIDUAL");
+            Map<Integer, BigDecimal> logs = usageBased || individual
                     ? usage.getOrDefault(a.getId(), Map.of()) : Map.of();
 
             BigDecimal quantity;
@@ -46,10 +48,12 @@ public class BillingService {
                         ChronoUnit.DAYS.between(period.start(), period.end()) + 1);
             } else if (a.getCalcMethod().equals("PER_CYCLE") && usageBased) {
                 quantity = logs.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+            } else if (individual && logs.containsKey(a.getOwnerId())) {
+                quantity = logs.get(a.getOwnerId()); // owner's logs override typed figure
             } else {
                 quantity = machine.get(a.getId());
                 if (quantity == null)
-                    throw new IllegalStateException("Missing hours/cycles for " + a.getName());
+                    throw new BillingException("Missing hours/cycles for " + a.getName());
             }
 
             EnergyCalculator calculator = switch (a.getCalcMethod()) {

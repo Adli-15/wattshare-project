@@ -10,10 +10,11 @@
   <TableView fx:id="table">
     <columns>
       <TableColumn text="ID"><cellValueFactory><PropertyValueFactory property="id"/></cellValueFactory></TableColumn>
-      <TableColumn text="Name" prefWidth="180"><cellValueFactory><PropertyValueFactory property="name"/></cellValueFactory></TableColumn>
+      <TableColumn text="Name" prefWidth="150"><cellValueFactory><PropertyValueFactory property="name"/></cellValueFactory></TableColumn>
       <TableColumn text="Category"><cellValueFactory><PropertyValueFactory property="category"/></cellValueFactory></TableColumn>
-      <TableColumn text="Allocation" prefWidth="130"><cellValueFactory><PropertyValueFactory property="allocationMethod"/></cellValueFactory></TableColumn>
-      <TableColumn text="Calculation" prefWidth="130"><cellValueFactory><PropertyValueFactory property="calcMethod"/></cellValueFactory></TableColumn>
+      <TableColumn text="Allocation" prefWidth="120"><cellValueFactory><PropertyValueFactory property="allocationMethod"/></cellValueFactory></TableColumn>
+      <TableColumn text="Calculation" prefWidth="120"><cellValueFactory><PropertyValueFactory property="calcMethod"/></cellValueFactory></TableColumn>
+      <TableColumn text="Status"><cellValueFactory><PropertyValueFactory property="status"/></cellValueFactory></TableColumn>
     </columns>
   </TableView>
   <HBox spacing="8">
@@ -31,5 +32,6 @@
     <Button text="Add" onAction="#add"/>
     <Button text="Update" onAction="#update"/>
     <Button text="Deactivate" onAction="#deactivate"/>
+    <Button text="Activate" onAction="#activate"/>
   </HBox>
 </VBox>

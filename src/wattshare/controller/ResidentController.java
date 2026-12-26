@@ -5,9 +5,8 @@ import javafx.scene.control.*;
 import wattshare.dao.ResidentDao;
 import wattshare.model.Resident;
 
-public class ResidentController {
+public class ResidentController extends BaseController {
     @FXML private TextField searchField, nameField, roomField;
-    @FXML private CheckBox adminBox;
     @FXML private TableView<Resident> table;
     private final ResidentDao dao = new ResidentDao();
 
@@ -18,7 +17,6 @@ public class ResidentController {
             if (r == null) return;
             nameField.setText(r.getFullName());
             roomField.setText(r.getRoomNumber());
-            adminBox.setSelected(r.isAdmin());
         });
         run(this::refresh);
     }
@@ -26,7 +24,7 @@ public class ResidentController {
     @FXML
     private void add() {
         run(() -> {
-            dao.insert(new Resident(nameField.getText(), roomField.getText(), adminBox.isSelected()));
+            dao.insert(new Resident(nameField.getText(), roomField.getText()));
             refresh();
         });
     }
@@ -37,7 +35,6 @@ public class ResidentController {
             Resident r = selected();
             r.setFullName(nameField.getText());
             r.setRoomNumber(roomField.getText());
-            r.setAdmin(adminBox.isSelected());
             dao.update(r);
             refresh();
         });
@@ -51,6 +48,14 @@ public class ResidentController {
         });
     }
 
+    @FXML
+    private void activate() {
+        run(() -> {
+            dao.activate(selected().getId());
+            refresh();
+        });
+    }
+
     private Resident selected() {
         Resident r = table.getSelectionModel().getSelectedItem();
         if (r == null) throw new IllegalStateException("Select a resident first");
@@ -58,16 +63,6 @@ public class ResidentController {
     }
 
     private void refresh() throws Exception {
-        table.getItems().setAll(dao.search(searchField.getText()));
-    }
-
-    private interface Action { void execute() throws Exception; }
-
-    private void run(Action action) {
-        try {
-            action.execute();
-        } catch (Exception e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
-        }
+        table.getItems().setAll(dao.searchAll(searchField.getText()));
     }
 }

@@ -9,32 +9,38 @@ import javafx.scene.control.*;
 import wattshare.dao.*;
 import wattshare.model.*;
 
-public class UsageController {
+public class UsageController extends BaseController {
     @FXML private TextField searchField, quantityField;
     @FXML private DatePicker fromPicker, toPicker, datePicker;
     @FXML private ComboBox<Resident> residentBox;
     @FXML private ComboBox<Appliance> applianceBox;
+    @FXML private Label unitLabel;
     @FXML private TableView<UsageLog> table;
     @FXML private TableColumn<UsageLog, String> dateColumn, residentColumn,
-            applianceColumn, quantityColumn;
+            applianceColumn, quantityColumn, statusColumn;
 
     private final UsageLogDao dao = new UsageLogDao();
     private final Map<Integer, String> residentNames = new HashMap<>();
     private final Map<Integer, String> applianceNames = new HashMap<>();
+    private final Map<Integer, String> units = new HashMap<>();
+    private List<Appliance> allAppliances = List.of();
 
     @FXML
     private void initialize() {
         dateColumn.setCellValueFactory(d -> text(d.getValue().getDate().toString()));
-        residentColumn.setCellValueFactory(d -> text(residentNames.getOrDefault(
-                d.getValue().getResidentId(), "ID " + d.getValue().getResidentId())));
-        applianceColumn.setCellValueFactory(d -> text(applianceNames.getOrDefault(
-                d.getValue().getApplianceId(), "ID " + d.getValue().getApplianceId())));
-        quantityColumn.setCellValueFactory(d -> text(d.getValue().getQuantity().toPlainString()));
+        residentColumn.setCellValueFactory(d -> text(residentNames.get(d.getValue().getResidentId())));
+        applianceColumn.setCellValueFactory(d -> text(applianceNames.get(d.getValue().getApplianceId())));
+        quantityColumn.setCellValueFactory(d -> text(d.getValue().getQuantity().toPlainString()
+                + " " + units.getOrDefault(d.getValue().getApplianceId(), "")));
+        statusColumn.setCellValueFactory(d -> text(d.getValue().getStatus()));
 
         fromPicker.setValue(LocalDate.now().minusMonths(1).withDayOfMonth(1));
         toPicker.setValue(LocalDate.now());
         datePicker.setValue(LocalDate.now());
 
+        residentBox.valueProperty().addListener((o, old, r) -> filterAppliances());
+        applianceBox.valueProperty().addListener((o, old, a) ->
+                unitLabel.setText(a == null ? "" : a.getUnit()));
         table.getSelectionModel().selectedItemProperty().addListener((o, old, log) -> {
             if (log == null) return;
             residentBox.setValue(residentBox.getItems().stream()
@@ -66,16 +72,25 @@ public class UsageController {
             UsageLog old = selected(), changed = fromForm();
             if (old.getResidentId() != changed.getResidentId()
                     || old.getApplianceId() != changed.getApplianceId())
-                throw new IllegalStateException("To change resident or appliance, delete and add again");
+                throw new IllegalStateException(
+                        "To change resident or appliance, deactivate and add again");
             dao.update(old.getId(), changed.getDate(), changed.getQuantity());
             refresh();
         });
     }
 
     @FXML
-    private void delete() {
+    private void deactivate() {
         run(() -> {
-            dao.softDelete(selected().getId());
+            dao.deactivate(selected().getId());
+            refresh();
+        });
+    }
+
+    @FXML
+    private void activate() {
+        run(() -> {
+            dao.activate(selected().getId());
             refresh();
         });
     }
@@ -103,28 +118,30 @@ public class UsageController {
     private void refresh() throws Exception {
         if (fromPicker.getValue() == null || toPicker.getValue() == null)
             throw new IllegalArgumentException("Choose both dates");
-        var residents = new ResidentDao().search("");
-        var appliances = new ApplianceDao().search("");
-        residents.forEach(r -> residentNames.put(r.getId(), r.getFullName()));
-        appliances.forEach(a -> applianceNames.put(a.getId(), a.getName()));
-        residentBox.getItems().setAll(residents);
-        applianceBox.getItems().setAll(appliances.stream()
-                .filter(a -> a.getAllocationMethod().equals("USAGE_BASED")).toList());
+        new ResidentDao().searchAll("").forEach(r -> residentNames.put(r.getId(), r.getFullName()));
+        var appliances = new ApplianceDao().searchAll("");
+        appliances.forEach(a -> {
+            applianceNames.put(a.getId(), a.getName());
+            units.put(a.getId(), a.getUnit());
+        });
+        allAppliances = appliances.stream().filter(Appliance::isActive).toList();
+        residentBox.getItems().setAll(new ResidentDao().search(""));
+        filterAppliances();
         table.getItems().setAll(dao.search(searchField.getText(),
                 fromPicker.getValue(), toPicker.getValue()));
     }
 
-    private static SimpleStringProperty text(String value) {
-        return new SimpleStringProperty(value);
+    private void filterAppliances() {
+        Resident r = residentBox.getValue();
+        applianceBox.setValue(null);
+        applianceBox.getItems().setAll(allAppliances.stream()
+                .filter(a -> a.getAllocationMethod().equals("USAGE_BASED")
+                        || (r != null && a.getOwnerId() != null && a.getOwnerId() == r.getId()
+                                && !a.getCalcMethod().equals("FIXED_DAILY")))
+                .toList());
     }
 
-    private interface Action { void execute() throws Exception; }
-
-    private void run(Action action) {
-        try {
-            action.execute();
-        } catch (Exception e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
-        }
+    private static SimpleStringProperty text(String value) {
+        return new SimpleStringProperty(value);
     }
 }
