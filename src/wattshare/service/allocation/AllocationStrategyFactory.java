@@ -1,5 +1,7 @@
 package wattshare.service.allocation;
 
+import wattshare.interfaces.AllocationStrategy;
+
 public class AllocationStrategyFactory {
     public static AllocationStrategy of(String method) {
         return switch (method) {

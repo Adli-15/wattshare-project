@@ -1,7 +1,7 @@
 package wattshare;
 
 import javafx.application.Application;
-import wattshare.view.HelloApp;
+import wattshare.gui.HelloApp;
 
 /** Run this class, not HelloApp, so Eclipse can start JavaFX from the classpath. */
 public class Main {

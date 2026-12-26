@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.control.cell.PropertyValueFactory?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<VBox xmlns:fx="http://javafx.com/fxml" spacing="8"
+      fx:controller="wattshare.controller.ApplianceController">
+  <padding><Insets topRightBottomLeft="10"/></padding>
+  <TextField fx:id="searchField" promptText="Search appliance"/>
+  <TableView fx:id="table">
+    <columns>
+      <TableColumn text="ID"><cellValueFactory><PropertyValueFactory property="id"/></cellValueFactory></TableColumn>
+      <TableColumn text="Name" prefWidth="180"><cellValueFactory><PropertyValueFactory property="name"/></cellValueFactory></TableColumn>
+      <TableColumn text="Category"><cellValueFactory><PropertyValueFactory property="category"/></cellValueFactory></TableColumn>
+      <TableColumn text="Allocation" prefWidth="130"><cellValueFactory><PropertyValueFactory property="allocationMethod"/></cellValueFactory></TableColumn>
+      <TableColumn text="Calculation" prefWidth="130"><cellValueFactory><PropertyValueFactory property="calcMethod"/></cellValueFactory></TableColumn>
+    </columns>
+  </TableView>
+  <HBox spacing="8">
+    <TextField fx:id="nameField" promptText="Name"/>
+    <TextField fx:id="categoryField" promptText="Category"/>
+    <ComboBox fx:id="methodBox" promptText="Allocation"/>
+    <ComboBox fx:id="ownerBox" promptText="Owner"/>
+  </HBox>
+  <HBox spacing="8">
+    <ComboBox fx:id="calcBox" promptText="Calculation"/>
+    <TextField fx:id="rateField" promptText="Watts / kWh per day / kWh per cycle" prefWidth="260"/>
+    <TextField fx:id="unitField" promptText="Unit (hours, cycles)"/>
+  </HBox>
+  <HBox spacing="8">
+    <Button text="Add" onAction="#add"/>
+    <Button text="Update" onAction="#update"/>
+    <Button text="Deactivate" onAction="#deactivate"/>
+  </HBox>
+</VBox>

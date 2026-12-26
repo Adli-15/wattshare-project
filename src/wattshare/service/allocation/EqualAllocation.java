@@ -3,6 +3,8 @@ package wattshare.service.allocation;
 import java.math.*;
 import java.util.*;
 
+import wattshare.interfaces.AllocationStrategy;
+
 public class EqualAllocation implements AllocationStrategy {
     public Map<Integer, BigDecimal> split(BigDecimal totalKwh, List<Integer> eligible,
             Map<Integer, BigDecimal> usage, Integer ownerId) {

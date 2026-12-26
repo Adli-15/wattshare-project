@@ -1,4 +1,4 @@
-package wattshare.service.allocation;
+package wattshare.interfaces;
 
 import java.math.BigDecimal;
 import java.util.*;

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<VBox xmlns:fx="http://javafx.com/fxml" spacing="8"
+      fx:controller="wattshare.controller.UsageController">
+  <padding><Insets topRightBottomLeft="10"/></padding>
+  <HBox spacing="8">
+    <TextField fx:id="searchField" promptText="Resident or appliance"/>
+    <DatePicker fx:id="fromPicker"/>
+    <DatePicker fx:id="toPicker"/>
+    <Button text="Search" onAction="#search"/>
+  </HBox>
+  <TableView fx:id="table">
+    <columns>
+      <TableColumn fx:id="dateColumn" text="Date" prefWidth="110"/>
+      <TableColumn fx:id="residentColumn" text="Resident" prefWidth="180"/>
+      <TableColumn fx:id="applianceColumn" text="Appliance" prefWidth="180"/>
+      <TableColumn fx:id="quantityColumn" text="Quantity"/>
+    </columns>
+  </TableView>
+  <HBox spacing="8">
+    <ComboBox fx:id="residentBox" promptText="Resident"/>
+    <ComboBox fx:id="applianceBox" promptText="Appliance"/>
+    <DatePicker fx:id="datePicker"/>
+    <TextField fx:id="quantityField" promptText="Quantity"/>
+  </HBox>
+  <HBox spacing="8">
+    <Button text="Add" onAction="#add"/>
+    <Button text="Update" onAction="#update"/>
+    <Button text="Delete" onAction="#delete"/>
+  </HBox>
+</VBox>

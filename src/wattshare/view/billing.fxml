@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<VBox xmlns:fx="http://javafx.com/fxml" spacing="8"
+      fx:controller="wattshare.controller.BillingController">
+  <padding><Insets topRightBottomLeft="10"/></padding>
+  <Label text="New period (tick the residents)"/>
+  <HBox spacing="8">
+    <DatePicker fx:id="startPicker"/>
+    <DatePicker fx:id="endPicker"/>
+    <ScrollPane prefHeight="100" minHeight="100" prefWidth="180">
+  		<VBox fx:id="residentBox" spacing="4"/>
+	</ScrollPane>
+    <Button text="Create" onAction="#create"/>
+  </HBox>
+  <HBox spacing="8">
+    <ComboBox fx:id="periodBox" promptText="Period"/>
+    <Button text="Refresh" onAction="#refresh"/>
+    <Button text="Delete period" onAction="#deletePeriod"/>
+    <Label fx:id="statusLabel"/>
+  </HBox>
+  <HBox spacing="8">
+    <TextField fx:id="kwhField" promptText="TNB kWh"/>
+    <TextField fx:id="amountField" promptText="TNB amount (RM)"/>
+    <Button text="Save bill" onAction="#saveBill"/>
+  </HBox>
+  <HBox spacing="8">
+    <ComboBox fx:id="applianceBox" promptText="Appliance"/>
+    <TextField fx:id="quantityField" promptText="Hours or cycles"/>
+    <Button text="Save quantity" onAction="#saveQuantity"/>
+  </HBox>
+  <HBox spacing="8">
+    <Button text="Calculate" onAction="#calculate"/>
+    <Button text="Finalize" onAction="#finalizeBill"/>
+    <Button text="Export PDF" onAction="#exportPdf"/>
+  </HBox>
+  <ListView fx:id="resultList"/>
+</VBox>

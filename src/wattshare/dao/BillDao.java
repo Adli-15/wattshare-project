@@ -1,9 +1,19 @@
 package wattshare.dao;
 
+import java.beans.Statement;
 import java.math.BigDecimal;
-import java.sql.*;
-import java.util.*;
-import wattshare.model.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import wattshare.model.AllocationRow;
+import wattshare.model.BillPeriod;
 import wattshare.util.DbConnection;
 
 public class BillDao {
@@ -81,4 +91,141 @@ public class BillDao {
             return ps.executeUpdate();
         }
     }
+    public List<BillPeriod> periods() throws SQLException {
+        List<Integer> ids = new ArrayList<>();
+        try (Connection c = DbConnection.open();
+                PreparedStatement ps = prepare(c, "SELECT period_id FROM bill_period WHERE is_deleted = 0 ORDER BY start_date");
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) ids.add(rs.getInt(1));
+        }
+        List<BillPeriod> list = new ArrayList<>();
+        for (int id : ids) list.add(find(id));
+        return list;
+    }
+
+    public void create(LocalDate start, LocalDate end, List<Integer> residentIds) throws SQLException {
+        try (Connection c = DbConnection.open()) {
+            c.setAutoCommit(false); // closing without commit is avoided by the rollback below
+            try {
+                try (PreparedStatement ps = prepare(c, "SELECT 1 FROM bill_period WHERE is_deleted = 0 AND start_date <= ? AND end_date >= ?",
+                        java.sql.Date.valueOf(end), java.sql.Date.valueOf(start));
+                        ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) throw new SQLException("Dates overlap an existing period");
+                }
+                int id;
+                try (PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO bill_period (start_date, end_date) VALUES (?, ?)",
+                        new String[] {"period_id"})) {
+                    ps.setDate(1, java.sql.Date.valueOf(start));
+                    ps.setDate(2, java.sql.Date.valueOf(end));
+                    ps.executeUpdate();
+                    try (ResultSet keys = ps.getGeneratedKeys()) {
+                        keys.next();
+                        id = keys.getInt(1);
+                    }
+                }
+                for (int resident : residentIds) {
+                    run(c, "INSERT INTO bill_summary (period_id, resident_id) VALUES (?, ?)", id, resident);
+                }
+                c.commit();
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            }
+        }
+    }
+
+    public void setBill(int id, BigDecimal kwh, BigDecimal amount) throws SQLException {
+        try (Connection c = DbConnection.open()) {
+            if (run(c, "UPDATE bill_period SET actual_kwh = ?, total_amount = ?, status = 'OPEN' "
+                    + "WHERE period_id = ? AND status <> 'FINALIZED'", kwh, amount, id) == 0)
+                throw new SQLException("This period is finalized");
+        }
+    }
+
+    public void setEnergy(int periodId, int applianceId, BigDecimal quantity) throws SQLException {
+        try (Connection c = DbConnection.open()) {
+            c.setAutoCommit(false);
+            try {
+                if (run(c, "UPDATE bill_period SET status = 'OPEN' "
+                        + "WHERE period_id = ? AND status <> 'FINALIZED'", periodId) == 0)
+                    throw new SQLException("This period is finalized");
+                run(c, "MERGE INTO energy_record e "
+                        + "USING (SELECT ? a, ? p, ? q FROM dual) s "
+                        + "ON (e.appliance_id = s.a AND e.period_id = s.p) "
+                        + "WHEN MATCHED THEN UPDATE SET e.quantity = s.q "
+                        + "WHEN NOT MATCHED THEN INSERT (appliance_id, period_id, quantity) "
+                        + "VALUES (s.a, s.p, s.q)", applianceId, periodId, quantity);
+                c.commit();
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            }
+        }
+    }
+
+    public String status(int id) throws SQLException {
+        try (Connection c = DbConnection.open();
+                PreparedStatement ps = prepare(c, "SELECT status FROM bill_period WHERE period_id = ?", id);
+                ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getString(1);
+        }
+    }
+
+    public List<String> results(int id) throws SQLException {
+        try (Connection c = DbConnection.open(); PreparedStatement ps = prepare(c,
+                "SELECT r.full_name, s.final_kwh, s.amount_due FROM bill_summary s "
+                + "JOIN resident r ON r.resident_id = s.resident_id "
+                + "WHERE s.period_id = ? ORDER BY r.full_name", id);
+                ResultSet rs = ps.executeQuery()) {
+            List<String> list = new ArrayList<>();
+            while (rs.next()) {
+                list.add(rs.getBigDecimal(2) == null ? rs.getString(1) + ": not calculated"
+                        : String.format("%s: %.2f kWh, RM%.2f", rs.getString(1),
+                                rs.getBigDecimal(2), rs.getBigDecimal(3)));
+            }
+            return list;
+        }
+    }
+
+    public void markFinalized(int id) throws SQLException {
+        try (Connection c = DbConnection.open()) {
+            if (run(c, "UPDATE bill_period SET status = 'FINALIZED' "
+                    + "WHERE period_id = ? AND status = 'PROCESSING'", id) == 0)
+                throw new SQLException("Calculate before finalizing");
+        }
+    }
+    public void delete(int id) throws SQLException {
+        try (Connection c = DbConnection.open()) {
+            if (run(c, "UPDATE bill_period SET is_deleted = 1 "
+                    + "WHERE period_id = ? AND status <> 'FINALIZED'", id) == 0)
+                throw new SQLException("Finalized periods cannot be deleted");
+        }
+    }
+    public List<Statement> statements(int periodId) throws SQLException {
+        List<Statement> list = new ArrayList<>();
+        try (Connection c = DbConnection.open(); PreparedStatement ps = prepare(c,
+                "SELECT s.resident_id, r.full_name, s.final_kwh, s.amount_due FROM bill_summary s "
+                + "JOIN resident r ON r.resident_id = s.resident_id "
+                + "WHERE s.period_id = ? AND s.amount_due IS NOT NULL ORDER BY r.full_name", periodId);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                List<Statement.Line> lines = new ArrayList<>();
+                try (PreparedStatement detail = prepare(c,
+                        "SELECT a.name, al.method, al.total_kwh, al.adjusted_kwh FROM allocation al "
+                        + "JOIN appliance a ON a.appliance_id = al.appliance_id "
+                        + "WHERE al.period_id = ? AND al.resident_id = ? ORDER BY a.name",
+                        periodId, rs.getInt(1));
+                        ResultSet d = detail.executeQuery()) {
+                    while (d.next()) lines.add(new Statement.Line(d.getString(1), d.getString(2),
+                            d.getBigDecimal(3), d.getBigDecimal(4)));
+                }
+                list.add(new Statement(rs.getInt(1), rs.getString(2), rs.getBigDecimal(3),
+                        rs.getBigDecimal(4), lines));
+            }
+        }
+        return list;
+    }
+    
 }
