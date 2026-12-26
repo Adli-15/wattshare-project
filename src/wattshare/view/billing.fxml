@@ -34,6 +34,7 @@
     <Button text="Calculate" onAction="#calculate"/>
     <Button text="Finalize" onAction="#finalizeBill"/>
     <Button text="Export PDF" onAction="#exportPdf"/>
+    <Button text="Show chart" onAction="#showChart"/>
   </HBox>
   <ListView fx:id="resultList"/>
 </VBox>

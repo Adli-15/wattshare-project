@@ -1,6 +1,5 @@
 package wattshare.dao;
 
-import java.beans.Statement;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -9,11 +8,13 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import wattshare.model.AllocationRow;
 import wattshare.model.BillPeriod;
+import wattshare.model.Statement;
 import wattshare.util.DbConnection;
 
 public class BillDao {
@@ -226,6 +227,24 @@ public class BillDao {
             }
         }
         return list;
+    }
+    /** resident -> {estimated kWh, final kWh} */
+    public Map<String, BigDecimal[]> comparison(int periodId) throws SQLException {
+        try (Connection c = DbConnection.open(); PreparedStatement ps = prepare(c,
+                "SELECT r.full_name, SUM(a.raw_kwh), s.final_kwh FROM bill_summary s "
+                + "JOIN resident r ON r.resident_id = s.resident_id "
+                + "JOIN allocation a ON a.period_id = s.period_id "
+                + "AND a.resident_id = s.resident_id "
+                + "WHERE s.period_id = ? "
+                + "GROUP BY s.resident_id, r.full_name, s.final_kwh ORDER BY r.full_name", periodId);
+                ResultSet rs = ps.executeQuery()) {
+            Map<String, BigDecimal[]> map = new LinkedHashMap<>();
+            while (rs.next()) {
+                map.put(rs.getString(1),
+                        new BigDecimal[] {rs.getBigDecimal(2), rs.getBigDecimal(3)});
+            }
+            return map;
+        }
     }
     
 }

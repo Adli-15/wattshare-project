@@ -1,10 +1,14 @@
 package wattshare.controller;
 
 import java.math.BigDecimal;
-
-import wattshare.service.PdfStatementGenerator;
 import java.nio.file.Path;
+
 import javafx.fxml.FXML;
+import javafx.scene.Scene;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.CategoryAxis;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
@@ -14,6 +18,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import wattshare.dao.ApplianceDao;
 import wattshare.dao.BillDao;
 import wattshare.dao.ResidentDao;
@@ -21,6 +26,7 @@ import wattshare.model.Appliance;
 import wattshare.model.BillPeriod;
 import wattshare.model.Resident;
 import wattshare.service.BillingService;
+import wattshare.service.PdfStatementGenerator;
 
 public class BillingController {
     @FXML private DatePicker startPicker, endPicker;
@@ -189,6 +195,35 @@ public class BillingController {
                 generator.write(bills.find(id), s, !status.equals("FINALIZED"), folder);
             new Alert(Alert.AlertType.INFORMATION, statements.size() + " PDFs saved in "
                     + folder.toAbsolutePath()).showAndWait();
+        });
+    }
+    @FXML
+    private void showChart() {
+        run(() -> {
+            int id = selectedId();
+            if (bills.status(id).equals("OPEN"))
+                throw new IllegalStateException("Calculate first");
+
+            var estimated = new XYChart.Series<String, Number>();
+            estimated.setName("Estimated");
+            var actual = new XYChart.Series<String, Number>();
+            actual.setName("Final");
+            bills.comparison(id).forEach((name, kwh) -> {
+                estimated.getData().add(new XYChart.Data<>(name, kwh[0]));
+                actual.getData().add(new XYChart.Data<>(name, kwh[1]));
+            });
+
+            NumberAxis y = new NumberAxis();
+            y.setLabel("kWh");
+            var chart = new BarChart<String, Number>(new CategoryAxis(), y);
+            chart.setTitle("Estimated vs final: " + periodBox.getValue());
+            chart.getData().add(estimated);
+            chart.getData().add(actual);
+
+            Stage stage = new Stage();
+            stage.setTitle("WattShare chart");
+            stage.setScene(new Scene(chart, 600, 400));
+            stage.show();
         });
     }
 }
