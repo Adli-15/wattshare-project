@@ -1,4 +1,4 @@
-INSERT INTO resident (full_name, is_admin) VALUES ('Ali',1), ('Ahmad',0), ('Siti',0);
+INSERT INTO resident (full_name) VALUES ('Ali'), ('Ahmad'), ('Siti');
 
 INSERT INTO appliance (name, owner_id, allocation_method, calc_method,
   rated_wattage, daily_kwh_estimate, kwh_per_unit, usage_unit)
@@ -12,6 +12,7 @@ VALUES (DATE '2026-11-01', DATE '2026-11-30', 80, 48);
 
 INSERT INTO bill_summary (period_id, resident_id) VALUES (1,1), (1,2), (1,3);
 INSERT INTO energy_record VALUES (2,1,200), (4,1,100);
+
 INSERT INTO usage_log (appliance_id, resident_id, usage_date, quantity)
 VALUES (2,1,DATE '2026-11-05',30), (2,2,DATE '2026-11-05',60),
        (2,3,DATE '2026-11-05',10), (3,1,DATE '2026-11-06',4),
